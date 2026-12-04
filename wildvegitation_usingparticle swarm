@@ -1,0 +1,72 @@
+
+import random
+
+# Fitness function
+def fitness(x):
+    return 4*x[0] + 3*x[1] + 5*x[2]
+
+# PSO parameters
+particles = 5
+iterations = 20
+
+w = 0.5
+c1 = 1.5
+c2 = 1.5
+
+# Initialize positions and velocities
+position = [
+    [random.uniform(0, 10) for _ in range(3)]
+    for _ in range(particles)
+]
+
+velocity = [
+    [0, 0, 0] for _ in range(particles)
+]
+
+# Initialize personal best
+pbest = [p[:] for p in position]
+
+# Initialize global best
+gbest = max(pbest, key=fitness)[:]
+
+# PSO optimization
+for t in range(iterations):
+
+    for i in range(particles):
+
+        # Update personal best
+        if fitness(position[i]) > fitness(pbest[i]):
+            pbest[i] = position[i][:]
+
+        # Update global best
+        if fitness(pbest[i]) > fitness(gbest):
+            gbest = pbest[i][:]
+
+        # Update velocity and position
+        for j in range(3):
+
+            r1 = random.random()
+            r2 = random.random()
+
+            velocity[i][j] = (
+                w * velocity[i][j]
+                + c1 * r1 * (pbest[i][j] - position[i][j])
+                + c2 * r2 * (gbest[j] - position[i][j])
+            )
+
+            position[i][j] += velocity[i][j]
+
+            # Keep values within limits
+            position[i][j] = max(
+                0, min(10, position[i][j])
+            )
+
+    print("Iteration:", t+1)
+    print("Best vegetation score:", fitness(gbest))
+
+# Final result
+print("\nOptimized vegetation conditions:")
+print("Soil moisture:", round(gbest[0], 2))
+print("Sunlight:", round(gbest[1], 2))
+print("Soil nutrients:", round(gbest[2], 2))
+print("Maximum growth score:", fitness(gbest))
