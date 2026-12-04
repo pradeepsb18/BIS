@@ -1,0 +1,74 @@
+
+import random
+
+# Task lengths in Million Instructions (MI)
+tasks = [4000, 6000, 3000, 5000, 2000]
+
+# VM processing speeds in MIPS
+vms = [1000, 2000, 1500]
+
+# CSA parameters
+nests = 10
+iterations = 50
+pa = 0.25
+
+# Calculate makespan
+def fitness(solution):
+    vm_time = [0] * len(vms)
+
+    for i in range(len(tasks)):
+        vm = solution[i]
+        vm_time[vm] += tasks[i] / vms[vm]
+
+    return max(vm_time)
+
+# Generate random nest
+def create_nest():
+    return [
+        random.randint(0, len(vms)-1)
+        for _ in tasks
+    ]
+
+# Initialize nests
+population = [create_nest() for _ in range(nests)]
+
+# Cuckoo Search
+for _ in range(iterations):
+
+    # Find best nest
+    best = min(population, key=fitness)
+
+    # Generate new solution using Levy-inspired mutation
+    candidate = best[:]
+
+    # Heavy-tailed random step
+    step = min(
+        len(tasks),
+        max(1, int(random.paretovariate(1.5)))
+    )
+
+    for _ in range(step):
+        i = random.randint(0, len(tasks)-1)
+        candidate[i] = random.randint(0, len(vms)-1)
+
+    # Replace a random nest if candidate is better
+    j = random.randint(0, nests-1)
+
+    if fitness(candidate) < fitness(population[j]):
+        population[j] = candidate
+
+    # Abandon poor nests
+    population.sort(key=fitness)
+
+    for i in range(int(pa * nests)):
+        population[-(i+1)] = create_nest()
+
+# Final optimized schedule
+best = min(population, key=fitness)
+
+print("\nOptimal Task Scheduling:")
+
+for i in range(len(tasks)):
+    print("Task", i+1, "-> VM", best[i]+1)
+
+print("Minimum Makespan:", round(fitness(best), 2), "seconds")
