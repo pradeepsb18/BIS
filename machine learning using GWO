@@ -1,0 +1,80 @@
+
+import numpy as np
+
+# Generate sample dataset
+np.random.seed(42)
+
+X = np.random.rand(100, 2)
+y = ((X[:, 0] + X[:, 1]) > 1).astype(int)
+
+# Initialize GWO parameters
+wolves = 10
+iterations = 50
+dimensions = 3
+
+# Fitness function
+def fitness(solution):
+    weights = solution[:2]
+    bias = solution[2]
+
+    predictions = (
+        X @ weights + bias >= 0.5
+    ).astype(int)
+
+    return np.mean(predictions != y)
+
+# Initialize wolves
+population = np.random.uniform(
+    -2, 2, (wolves, dimensions)
+)
+
+# Grey Wolf Optimization
+for t in range(iterations):
+
+    scores = np.array([
+        fitness(wolf) for wolf in population
+    ])
+
+    order = np.argsort(scores)
+
+    alpha = population[order[0]].copy()
+    beta = population[order[1]].copy()
+    delta = population[order[2]].copy()
+
+    a = 2 - 2 * t / iterations
+
+    for i in range(wolves):
+        for j in range(dimensions):
+
+            A1 = 2*a*np.random.rand() - a
+            C1 = 2*np.random.rand()
+            D1 = abs(C1*alpha[j] - population[i,j])
+            X1 = alpha[j] - A1*D1
+
+            A2 = 2*a*np.random.rand() - a
+            C2 = 2*np.random.rand()
+            D2 = abs(C2*beta[j] - population[i,j])
+            X2 = beta[j] - A2*D2
+
+            A3 = 2*a*np.random.rand() - a
+            C3 = 2*np.random.rand()
+            D3 = abs(C3*delta[j] - population[i,j])
+            X3 = delta[j] - A3*D3
+
+            population[i,j] = (X1+X2+X3)/3
+
+# Best solution
+best = min(population, key=fitness)
+
+# Prediction
+weights = best[:2]
+bias = best[2]
+
+predictions = (X @ weights + bias >= 0.5).astype(int)
+
+accuracy = np.mean(predictions == y) * 100
+
+print("Machine Learning Using GWO")
+print("Optimized Weights:", weights)
+print("Optimized Bias:", round(bias, 3))
+print("Classification Accuracy:", round(accuracy, 2), "%")
