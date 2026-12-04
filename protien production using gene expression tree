@@ -1,0 +1,118 @@
+import random
+import math
+
+# Protein production dataset
+X = [
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [4, 5],
+    [5, 6],
+    [6, 7]
+]
+
+Y = [11, 19, 27, 35, 43, 51]
+
+# GEP function set
+functions = ['+', '-', '*']
+terminals = ['x1', 'x2', '1', '2']
+
+# Generate chromosome
+def create_chromosome():
+    return [
+        random.choice(functions),
+        random.choice(terminals),
+        random.choice(terminals)
+    ]
+
+# Decode chromosome into expression tree
+def decode(chromosome):
+    return (
+        chromosome[0],
+        chromosome[1],
+        chromosome[2]
+    )
+
+# Evaluate expression tree
+def evaluate(tree, x1, x2):
+    operator, left, right = tree
+
+    def value(node):
+        if node == 'x1':
+            return x1
+        elif node == 'x2':
+            return x2
+        else:
+            return float(node)
+
+    a = value(left)
+    b = value(right)
+
+    if operator == '+':
+        return a + b
+    elif operator == '-':
+        return a - b
+    elif operator == '*':
+        return a * b
+
+# Fitness function
+def fitness(chromosome):
+    tree = decode(chromosome)
+    error = 0
+
+    for i in range(len(X)):
+        prediction = evaluate(
+            tree, X[i][0], X[i][1]
+        )
+        error += (Y[i] - prediction) ** 2
+
+    return error / len(X)
+
+# Initialize population
+population = [
+    create_chromosome()
+    for _ in range(20)
+]
+
+# GEP optimization
+for generation in range(50):
+
+    population.sort(key=fitness)
+
+    new_population = population[:5]
+
+    while len(new_population) < 20:
+
+        parent = random.choice(population[:5])
+        child = parent.copy()
+
+        # Mutation
+        position = random.randint(0, 2)
+
+        if position == 0:
+            child[position] = random.choice(functions)
+        else:
+            child[position] = random.choice(terminals)
+
+        new_population.append(child)
+
+    population = new_population
+
+# Best expression tree
+best = min(population, key=fitness)
+best_tree = decode(best)
+
+print("Protein Production Using GEP")
+print("Best Chromosome:", best)
+print("Expression Tree:", best_tree)
+print("Minimum MSE:", round(fitness(best), 4))
+
+# Predict protein production
+x1 = 5
+x2 = 6
+
+prediction = evaluate(best_tree, x1, x2)
+
+print("\nGene A Expression:", x1)
+print("Gene B Expression:", x2)
+print("Predicted Protein Production:", prediction)
