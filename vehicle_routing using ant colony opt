@@ -1,0 +1,106 @@
+
+import random
+
+# Distance matrix between locations
+distance = [
+    [0,  10, 15, 20, 12],
+    [10,  0, 35, 25, 18],
+    [15, 35,  0, 30, 10],
+    [20, 25, 30,  0, 22],
+    [12, 18, 10, 22,  0]
+]
+
+# ACO parameters
+ants = 5
+iterations = 20
+alpha = 1
+beta = 2
+rho = 0.5
+Q = 100
+
+n = len(distance)
+
+# Initialize pheromone
+pheromone = [
+    [1.0 for j in range(n)]
+    for i in range(n)
+]
+
+best_route = None
+best_distance = float('inf')
+
+# ACO algorithm
+for iteration in range(iterations):
+
+    routes = []
+
+    for ant in range(ants):
+
+        route = [0]
+        unvisited = list(range(1, n))
+
+        while unvisited:
+
+            current = route[-1]
+
+            # Calculate selection probabilities
+            weights = []
+
+            for city in unvisited:
+                tau = pheromone[current][city]
+                eta = 1 / distance[current][city]
+
+                weights.append(
+                    (tau ** alpha) * (eta ** beta)
+                )
+
+            total = sum(weights)
+            probabilities = [w / total for w in weights]
+
+            # Select next location
+            next_city = random.choices(
+                unvisited,
+                weights=probabilities
+            )[0]
+
+            route.append(next_city)
+            unvisited.remove(next_city)
+
+        # Return to depot
+        route.append(0)
+
+        # Calculate total distance
+        total_distance = sum(
+            distance[route[i]][route[i+1]]
+            for i in range(len(route)-1)
+        )
+
+        routes.append((route, total_distance))
+
+        if total_distance < best_distance:
+            best_distance = total_distance
+            best_route = route[:]
+
+    # Pheromone evaporation
+    for i in range(n):
+        for j in range(n):
+            pheromone[i][j] *= (1 - rho)
+
+    # Pheromone deposit
+    for route, dist in routes:
+        deposit = Q / dist
+
+        for i in range(len(route)-1):
+            a = route[i]
+            b = route[i+1]
+
+            pheromone[a][b] += deposit
+            pheromone[b][a] += deposit
+
+    print("Iteration:", iteration + 1)
+    print("Best distance:", best_distance)
+
+# Final result
+print("\nBest Vehicle Route:")
+print(best_route)
+print("Minimum Distance:", best_distance)
