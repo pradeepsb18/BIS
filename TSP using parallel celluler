@@ -1,0 +1,88 @@
+import numpy as np
+import random
+
+# Distance matrix between 5 cities
+distance = np.array([
+    [0, 10, 15, 20, 12],
+    [10, 0, 35, 25, 18],
+    [15, 35, 0, 30, 10],
+    [20, 25, 30, 0, 22],
+    [12, 18, 10, 22, 0]
+])
+
+# PCA: Principal Component Analysis
+def pca(data):
+    mean = np.mean(data, axis=0)
+    centered = data - mean
+
+    covariance = np.cov(centered.T)
+
+    values, vectors = np.linalg.eigh(covariance)
+
+    order = np.argsort(values)[::-1]
+
+    components = vectors[:, order[:2]]
+
+    return centered @ components
+
+# City coordinates
+coordinates = np.array([
+    [0, 0],
+    [2, 3],
+    [5, 4],
+    [6, 1],
+    [3, -2]
+])
+
+# Apply PCA
+reduced = pca(coordinates)
+
+# Calculate route distance
+def fitness(route):
+    total = 0
+
+    for i in range(len(route)):
+        a = route[i]
+        b = route[(i + 1) % len(route)]
+        total += distance[a][b]
+
+    return total
+
+# Initialize random routes
+population = [
+    random.sample(range(5), 5)
+    for _ in range(20)
+]
+
+# Optimization
+for iteration in range(100):
+
+    population.sort(key=fitness)
+
+    best = population[0]
+
+    new_population = population[:5]
+
+    while len(new_population) < 20:
+
+        child = best.copy()
+
+        a, b = random.sample(range(5), 2)
+
+        child[a], child[b] = child[b], child[a]
+
+        new_population.append(child)
+
+    population = new_population
+
+# Final result
+best_route = min(population, key=fitness)
+
+print("Traveling Salesman Using PCA")
+print("PCA Reduced Coordinates:")
+print(reduced)
+
+print("\nOptimal Route:")
+print(" -> ".join(map(str, best_route + [best_route[0]])))
+
+print("Minimum Distance:", fitness(best_route))
